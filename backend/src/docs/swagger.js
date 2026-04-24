@@ -9,8 +9,9 @@ const options = {
       description: 'Microservicio de estudiantes y notas'
     },
     servers: [
-      { url: 'http://localhost:3000', description: 'Local' }
-    ]
+     { url: 'http://localhost:3000', description: 'Local' },
+     { url: 'https://notas-app-production.up.railway.app', description: 'Producción' }
+   ]
   },
   apis: ['./src/routes/*.js']
 };

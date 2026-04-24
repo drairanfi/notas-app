@@ -1,0 +1,6 @@
+const app = require('./src/app');
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`API en http://localhost:${PORT}`);
+  console.log(`Swagger en http://localhost:${PORT}/api-docs`);
+});

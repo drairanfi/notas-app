@@ -43,7 +43,7 @@ export default function Consulta() {
       <Header title="Consultar notas" subtitle="Busca un estudiante por cédula" />
 
       <Card>
-        <Input label="Cédula" value={cedula} onChangeText={setCedula} keyboardType="numeric" placeholder="Ej. 1001" />
+        <Input label="Cédula" value={cedula} onChangeText={setCedula} keyboardType="numeric" placeholder="Ej. 1234567" />
         <Input label="Nombre" value={nombre} readonly placeholder="Aparece tras consultar" />
         <Button title="Consultar" onPress={consultar} loading={cargando} />
         {mensaje && <Banner tipo={mensaje.tipo} texto={mensaje.texto} />}

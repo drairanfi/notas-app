@@ -1,10 +1,16 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { api } from '../../src/api/client';
+import { colors, spacing } from '../../src/theme/tokens';
+import Header from '../../src/components/Header';
+import Input from '../../src/components/Input';
+import Button from '../../src/components/Button';
+import Banner from '../../src/components/Banner';
+import Card from '../../src/components/Card';
 
 export default function Registrar() {
   const [form, setForm] = useState({ cedula: '', nombre: '', correo: '', celular: '', materia: '' });
-  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'err'; texto: string } | null>(null);
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'err' | 'info'; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const set = (k: string, v: string) => setForm({ ...form, [k]: v });
@@ -18,7 +24,7 @@ export default function Registrar() {
     setEnviando(true);
     try {
       const creado = await api.crearEstudiante(form);
-      setMensaje({ tipo: 'ok', texto: `Estudiante registrado (id ${creado.id})` });
+      setMensaje({ tipo: 'ok', texto: `Estudiante registrado correctamente (id ${creado.id})` });
       setForm({ cedula: '', nombre: '', correo: '', celular: '', materia: '' });
     } catch (e: any) {
       setMensaje({ tipo: 'err', texto: e.message });
@@ -28,31 +34,22 @@ export default function Registrar() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.container}>
-      {(['cedula', 'nombre', 'correo', 'celular', 'materia'] as const).map((k) => (
-        <View key={k}>
-          <Text style={s.label}>{k}</Text>
-          <TextInput
-            style={s.input}
-            value={form[k]}
-            onChangeText={(v) => set(k, v)}
-            autoCapitalize="none"
-          />
-        </View>
-      ))}
-      <Button title={enviando ? 'Enviando...' : 'Registrar'} onPress={registrar} disabled={enviando} />
-      {mensaje && (
-        <Text style={[s.msg, mensaje.tipo === 'ok' ? s.ok : s.err]}>{mensaje.texto}</Text>
-      )}
+    <ScrollView style={s.scroll} contentContainerStyle={s.container}>
+      <Header title="Registrar estudiante" subtitle="Completa los datos del nuevo estudiante" />
+      <Card>
+        <Input label="Cédula" value={form.cedula} onChangeText={(v) => set('cedula', v)} keyboardType="numeric" placeholder="Ej. 1001" />
+        <Input label="Nombre" value={form.nombre} onChangeText={(v) => set('nombre', v)} placeholder="Nombre completo" />
+        <Input label="Correo" value={form.correo} onChangeText={(v) => set('correo', v)} keyboardType="email-address" autoCapitalize="none" placeholder="correo@ejemplo.com" />
+        <Input label="Celular" value={form.celular} onChangeText={(v) => set('celular', v)} keyboardType="phone-pad" placeholder="3000000000" />
+        <Input label="Materia" value={form.materia} onChangeText={(v) => set('materia', v)} placeholder="Ej. Matemáticas" />
+        <Button title="Registrar estudiante" onPress={registrar} loading={enviando} />
+        {mensaje && <Banner tipo={mensaje.tipo} texto={mensaje.texto} />}
+      </Card>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  container: { padding: 20, gap: 4 },
-  label: { fontWeight: '600', textTransform: 'capitalize' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 10, marginBottom: 8 },
-  msg: { marginTop: 12, padding: 10, borderRadius: 6, textAlign: 'center' },
-  ok: { backgroundColor: '#d4edda', color: '#155724' },
-  err: { backgroundColor: '#f8d7da', color: '#721c24' }
+  scroll: { backgroundColor: colors.bg },
+  container: { padding: spacing.lg, paddingBottom: spacing.xxl }
 });

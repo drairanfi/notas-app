@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api/client';
+import { colors, spacing, radius, typography } from '../../src/theme/tokens';
+import Header from '../../src/components/Header';
+import Input from '../../src/components/Input';
+import Button from '../../src/components/Button';
+import Banner from '../../src/components/Banner';
+import Card from '../../src/components/Card';
 
 export default function Consulta() {
   const [cedula, setCedula] = useState('');
@@ -10,80 +17,91 @@ export default function Consulta() {
   const [cargando, setCargando] = useState(false);
 
   const consultar = async () => {
-    setMensaje(null);
-    setNombre('');
-    setResultado([]);
-
-    if (!cedula.trim()) {
-      setMensaje({ tipo: 'err', texto: 'Escribe una cédula' });
-      return;
-    }
+    setMensaje(null); setNombre(''); setResultado([]);
+    if (!cedula.trim()) { setMensaje({ tipo: 'err', texto: 'Escribe una cédula' }); return; }
 
     setCargando(true);
-
-    // 1) Buscar estudiante
-    let estudiante;
     try {
-      estudiante = await api.buscarEstudiante(cedula);
-      setNombre(estudiante.nombre);
+      const est = await api.buscarEstudiante(cedula);
+      setNombre(est.nombre);
+      try {
+        const notas = await api.consultarNotas(cedula);
+        setResultado(notas);
+        setMensaje({ tipo: 'ok', texto: `${notas.length} materia(s) encontrada(s)` });
+      } catch {
+        setMensaje({ tipo: 'info', texto: 'Estudiante encontrado pero sin notas registradas todavía.' });
+      }
     } catch (e: any) {
-      setMensaje({ tipo: 'err', texto: `Estudiante no encontrado: ${e.message}` });
-      setCargando(false);
-      return;
-    }
-
-    // 2) Buscar notas (puede no haber, no es error fatal)
-    try {
-      const notas = await api.consultarNotas(cedula);
-      setResultado(notas);
-      setMensaje({ tipo: 'ok', texto: `Encontradas ${notas.length} materia(s)` });
-    } catch (e: any) {
-      setMensaje({ tipo: 'info', texto: 'El estudiante existe pero aún no tiene notas registradas.' });
+      setMensaje({ tipo: 'err', texto: e.message });
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <ScrollView contentContainerStyle={s.container}>
-      <Text style={s.label}>Cédula</Text>
-      <TextInput
-        style={s.input}
-        value={cedula}
-        onChangeText={setCedula}
-        keyboardType="numeric"
-        autoCapitalize="none"
-      />
-      <Text style={s.label}>Nombre</Text>
-      <TextInput style={[s.input, s.readonly]} value={nombre} editable={false} />
-      <Button title={cargando ? 'Consultando...' : 'Consultar'} onPress={consultar} disabled={cargando} />
+    <ScrollView style={s.scroll} contentContainerStyle={s.container}>
+      <Header title="Consultar notas" subtitle="Busca un estudiante por cédula" />
 
-      {mensaje && (
-        <Text style={[s.msg, s[mensaje.tipo]]}>{mensaje.texto}</Text>
-      )}
+      <Card>
+        <Input label="Cédula" value={cedula} onChangeText={setCedula} keyboardType="numeric" placeholder="Ej. 1001" />
+        <Input label="Nombre" value={nombre} readonly placeholder="Aparece tras consultar" />
+        <Button title="Consultar" onPress={consultar} loading={cargando} />
+        {mensaje && <Banner tipo={mensaje.tipo} texto={mensaje.texto} />}
+      </Card>
 
       {resultado.map((n, i) => (
-        <View key={i} style={s.card}>
-          <Text>Materia: {n.materia}</Text>
-          <Text>Nota1: {n.nota1}</Text>
-          <Text>Nota2: {n.nota2}</Text>
-          <Text>Nota3: {n.nota3}</Text>
-          <Text>Nota4: {n.nota4}</Text>
-          <Text style={{ fontWeight: '700' }}>Definitiva: {n.definitiva}</Text>
-        </View>
+        <Card key={i} style={{ marginTop: spacing.md }}>
+          <View style={s.cardHead}>
+            <Ionicons name="book" size={18} color={colors.primary} />
+            <Text style={s.materia}>{n.materia}</Text>
+          </View>
+          <View style={s.row}>
+            <NotaPill label="Nota 1" valor={n.nota1} />
+            <NotaPill label="Nota 2" valor={n.nota2} />
+            <NotaPill label="Nota 3" valor={n.nota3} />
+            <NotaPill label="Nota 4" valor={n.nota4} />
+          </View>
+          <View style={s.definitiva}>
+            <Text style={s.defLabel}>Definitiva</Text>
+            <Text style={s.defValue}>{Number(n.definitiva).toFixed(2)}</Text>
+          </View>
+        </Card>
       ))}
     </ScrollView>
   );
 }
 
+function NotaPill({ label, valor }: { label: string; valor: number }) {
+  return (
+    <View style={pill.wrap}>
+      <Text style={pill.label}>{label}</Text>
+      <Text style={pill.value}>{Number(valor).toFixed(1)}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  container: { padding: 20, gap: 6 },
-  label: { fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 10, marginBottom: 8 },
-  readonly: { backgroundColor: '#f1f1f1' },
-  card: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 12, marginTop: 12 },
-  msg: { marginTop: 12, padding: 10, borderRadius: 6, textAlign: 'center' },
-  ok: { backgroundColor: '#d4edda', color: '#155724' },
-  err: { backgroundColor: '#f8d7da', color: '#721c24' },
-  info: { backgroundColor: '#fff3cd', color: '#856404' }
+  scroll: { backgroundColor: colors.bg },
+  container: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md },
+  materia: { ...typography.h2 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  definitiva: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: colors.primarySoft, padding: spacing.md, borderRadius: radius.md
+  },
+  defLabel: { fontWeight: '700', color: colors.primaryDark },
+  defValue: { fontSize: 22, fontWeight: '800', color: colors.primaryDark }
+});
+
+const pill = StyleSheet.create({
+  wrap: {
+    flexBasis: '48%',
+    backgroundColor: colors.bg,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1, borderColor: colors.border
+  },
+  label: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  value: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 2 }
 });
